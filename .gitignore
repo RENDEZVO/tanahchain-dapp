@@ -1,0 +1,11 @@
+node_modules/
+frontend/node_modules/
+.env
+.env.local
+frontend/.env
+cache/
+artifacts/
+typechain-types/
+frontend/dist/
+.DS_Store
+Thumbs.db
