@@ -1,4 +1,3 @@
-// AUTO-GENERATED oleh scripts/deploy.js — jangan ubah ABI secara manual
 export const NETWORK_NAME = "hardhat";
 export const CHAIN_ID = 31337;
 export const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
