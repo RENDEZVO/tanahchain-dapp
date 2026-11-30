@@ -37,14 +37,13 @@ export default function App() {
       setProposals(proposalRes);
     } catch (err) {
       setGlobalError(
-        `Gagal membaca Smart Contract di jaringan ${NETWORK_NAME}. Pastikan node blockchain aktif dan kontrak sudah di-deploy. (${err.message})`
+        `Gagal membaca Smart Contract di jaringan ${NETWORK_NAME}. Pastikan node aktif dan kontrak telah di-deploy. (${err.message})`
       );
     } finally {
       setLoadingProposals(false);
     }
   }, []);
 
-  // Cek koneksi wallet saat pertama kali dibuka + pasang listener ganti akun MetaMask
   useEffect(() => {
     let mounted = true;
 
@@ -125,7 +124,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-stone-100 text-stone-900 flex flex-col antialiased">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -137,9 +136,9 @@ export default function App() {
 
       <RoleBanner wallet={wallet} roleInfo={roleInfo} />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
         {globalError && (
-          <div className="p-4 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-sm">
+          <div className="p-4 rounded bg-red-50 border-l-4 border-red-700 text-red-950 text-sm">
             {globalError}
           </div>
         )}
@@ -162,32 +161,31 @@ export default function App() {
           />
         )}
 
-        {/* Placeholder sementara untuk 2 halaman yang dikerjakan Willson di branch feat/frontend-ui */}
         {activeTab === "audit" && (
-          <div className="p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-2">
-            <h2 className="text-lg font-bold text-white">
+          <div className="p-10 rounded-lg bg-white border border-stone-200 text-center space-y-2">
+            <h2 className="text-lg font-bold text-stone-900">
               Dashboard Audit Real-Time KPK & Ombudsman
             </h2>
-            <p className="text-sm text-slate-400">
-              Menunggu integrasi komponen <code className="text-emerald-400">AuditDashboardPage.jsx</code> dari branch <code className="text-sky-400">feat/frontend-ui</code>.
+            <p className="text-sm text-stone-600">
+              Menunggu integrasi halaman <code className="font-mono text-xs bg-stone-100 px-1.5 py-0.5 rounded border border-stone-200">AuditDashboardPage.jsx</code> dari branch <code className="font-mono text-xs text-slate-800">feat/frontend-ui</code>.
             </p>
           </div>
         )}
 
         {activeTab === "verify" && (
-          <div className="p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-2">
-            <h2 className="text-lg font-bold text-white">
-              Modul D: Verifikasi Keaslian Sertifikat (SHA-256)
+          <div className="p-10 rounded-lg bg-white border border-stone-200 text-center space-y-2">
+            <h2 className="text-lg font-bold text-stone-900">
+              Modul D: Verifikasi Keaslian Dokumen (SHA-256)
             </h2>
-            <p className="text-sm text-slate-400">
-              Menunggu integrasi komponen <code className="text-emerald-400">VerifyDocumentPage.jsx</code> dari branch <code className="text-sky-400">feat/frontend-ui</code>.
+            <p className="text-sm text-stone-600">
+              Menunggu integrasi halaman <code className="font-mono text-xs bg-stone-100 px-1.5 py-0.5 rounded border border-stone-200">VerifyDocumentPage.jsx</code> dari branch <code className="font-mono text-xs text-slate-800">feat/frontend-ui</code>.
             </p>
           </div>
         )}
       </main>
 
-      <footer className="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-        TanahChain Consortium Ledger • Proyek Sumatif Blockchain Technology (Studi Kasus Pagar Laut Tangerang)
+      <footer className="bg-white border-t border-stone-200 py-4 text-center text-xs text-stone-500">
+        TanahChain · Consortium Land Ledger (Studi Kasus Pagar Laut Tangerang)
       </footer>
     </div>
   );
