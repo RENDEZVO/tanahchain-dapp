@@ -1,39 +1,17 @@
+import React from 'react';
+
 const STATUS_STYLES = {
-  0: {
-    label: "PENDING · Menunggu Kuorum",
-    dot: "bg-amber-600",
-    className: "bg-amber-50 text-amber-900 border-amber-300",
-  },
-  1: {
-    label: "ISSUED · Sah Terbit",
-    dot: "bg-emerald-700",
-    className: "bg-emerald-50 text-emerald-900 border-emerald-300",
-  },
-  2: {
-    label: "REJECTED · Ditolak",
-    dot: "bg-red-700",
-    className: "bg-red-50 text-red-900 border-red-300",
-  },
-  3: {
-    label: "REVOKED · Dicabut MA",
-    dot: "bg-indigo-700",
-    className: "bg-indigo-50 text-indigo-900 border-indigo-300",
-  },
+  PENDING: 'bg-amber-50 text-amber-900 border-amber-400',
+  ISSUED: 'bg-emerald-50 text-emerald-900 border-emerald-500',
+  REJECTED: 'bg-red-50 text-red-900 border-red-400',
+  REVOKED: 'bg-slate-200 text-slate-900 border-slate-500',
 };
 
 export default function StatusBadge({ status }) {
-  const config = STATUS_STYLES[Number(status)] || {
-    label: "UNKNOWN",
-    dot: "bg-stone-500",
-    className: "bg-stone-100 text-stone-700 border-stone-300",
-  };
-
+  const style = STATUS_STYLES[status] || 'bg-gray-100 text-gray-800 border-gray-400';
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold tracking-wide border ${config.className}`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
-      {config.label}
+    <span className={`inline-block px-2 py-0.5 rounded-sm text-[11px] font-mono font-semibold tracking-wide border ${style}`}>
+      {status}
     </span>
   );
 }
