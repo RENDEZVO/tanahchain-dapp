@@ -1,192 +1,278 @@
-import { useCallback, useEffect, useState } from "react";
-import Navbar from "./components/Navbar";
-import RoleBanner from "./components/RoleBanner";
-import SubmitProposalPage from "./pages/SubmitProposalPage";
-import ValidatorPage from "./pages/ValidatorPage";
-import { CHAIN_ID, NETWORK_NAME } from "./web3/contractConfig";
-import { fetchAllProposals, fetchUserRole } from "./web3/landRegistryService";
-import {
-  connectWallet,
-  getConnectedWallet,
-  subscribeWalletEvents,
-  switchToExpectedNetwork,
-} from "./web3/walletService";
+import React, { useState } from 'react';
+import Navbar from './components/Navbar';
+import RoleBanner from './components/RoleBanner';
+import TxNotification from './components/TxNotification';
+import DashboardAuditPage from './pages/DashboardAuditPage';
+import SubmitProposalPage from './pages/SubmitProposalPage';
+import ValidatorPanelPage from './pages/ValidatorPanelPage';
+import VerifyDocumentPage from './pages/VerifyDocumentPage';
+import { DEMO_ACCOUNTS, VALIDATORS } from './data/institutions';
+import { INITIAL_CERTIFICATES, INITIAL_EVENT_LOGS } from './data/mockCases';
+
+function generateMockTxHash() {
+  const chars = '0123456789abcdef';
+  let hash = '0x';
+  for (let i = 0; i < 64; i++) hash += chars[Math.floor(Math.random() * chars.length)];
+  return hash;
+}
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("submit");
-  const [wallet, setWallet] = useState(null);
-  const [roleInfo, setRoleInfo] = useState({
-    role: "OBSERVER",
-    institution: "Pengawas / Publik",
-  });
-  const [proposals, setProposals] = useState([]);
-  const [loadingWallet, setLoadingWallet] = useState(false);
-  const [loadingProposals, setLoadingProposals] = useState(false);
-  const [globalError, setGlobalError] = useState("");
+  const [activeTab, setActiveTab] = useState('audit');
+  const [currentAccount, setCurrentAccount] = useState(DEMO_ACCOUNTS[0]);
+  const [certificates, setCertificates] = useState(INITIAL_CERTIFICATES);
+  const [eventLogs, setEventLogs] = useState(INITIAL_EVENT_LOGS);
+  const [notification, setNotification] = useState(null);
 
-  const loadBlockchainData = useCallback(async (walletData) => {
-    if (!walletData?.address || !walletData.isCorrectNetwork) return;
-    setLoadingProposals(true);
-    setGlobalError("");
-    try {
-      const [roleRes, proposalRes] = await Promise.all([
-        fetchUserRole(walletData.address),
-        fetchAllProposals(),
-      ]);
-      setRoleInfo(roleRes);
-      setProposals(proposalRes);
-    } catch (err) {
-      setGlobalError(
-        `Gagal membaca Smart Contract di jaringan ${NETWORK_NAME}. Pastikan node aktif dan kontrak telah di-deploy. (${err.message})`
-      );
-    } finally {
-      setLoadingProposals(false);
+  const nowStr = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
+
+  const handleSelectDemoAccount = (address) => {
+    const found = DEMO_ACCOUNTS.find((a) => a.address === address);
+    if (found) setCurrentAccount(found);
+  };
+
+  const handleConnectMetaMask = async () => {
+    if (!window.ethereum) {
+      setNotification({
+        type: 'error',
+        title: 'MetaMask Tidak Terdeteksi',
+        message: 'Pasang ekstensi MetaMask di browser atau gunakan dropdown Simulasi Akun Lembaga.',
+      });
+      return;
     }
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function init() {
-      try {
-        const connected = await getConnectedWallet();
-        if (mounted && connected) {
-          setWallet(connected);
-          await loadBlockchainData(connected);
-        }
-      } catch (err) {
-        if (mounted) setGlobalError(err.message);
-      }
-    }
-    init();
-
-    const unsubscribe = subscribeWalletEvents({
-      onAccountsChanged: async (newAddress) => {
-        if (!newAddress) {
-          setWallet(null);
-          setRoleInfo({ role: "OBSERVER", institution: "Pengawas / Publik" });
-          return;
-        }
-        const updated = await getConnectedWallet();
-        setWallet(updated);
-        if (updated) await loadBlockchainData(updated);
-      },
-      onChainChanged: async (newChainId) => {
-        const updated = await getConnectedWallet();
-        if (updated) {
-          const synced = {
-            ...updated,
-            chainId: newChainId,
-            isCorrectNetwork: newChainId === CHAIN_ID,
-          };
-          setWallet(synced);
-          if (synced.isCorrectNetwork) {
-            await loadBlockchainData(synced);
-          }
-        }
-      },
-    });
-
-    return () => {
-      mounted = false;
-      unsubscribe();
-    };
-  }, [loadBlockchainData]);
-
-  const handleConnect = async () => {
-    setLoadingWallet(true);
-    setGlobalError("");
     try {
-      const connected = await connectWallet();
-      setWallet(connected);
-      if (connected.isCorrectNetwork) {
-        await loadBlockchainData(connected);
-      }
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      setNotification({
+        type: 'success',
+        title: 'Wallet MetaMask Terhubung',
+        message: `Alamat aktif: ${accounts[0]}`,
+      });
     } catch (err) {
-      setGlobalError(err.message);
-    } finally {
-      setLoadingWallet(false);
+      setNotification({
+        type: 'error',
+        title: 'Koneksi Dibatalkan',
+        message: err.message,
+      });
     }
   };
 
-  const handleSwitchNetwork = async () => {
-    setGlobalError("");
-    try {
-      await switchToExpectedNetwork();
-      const updated = await getConnectedWallet();
-      setWallet(updated);
-      if (updated?.isCorrectNetwork) {
-        await loadBlockchainData(updated);
-      }
-    } catch (err) {
-      setGlobalError(err.message);
+  const handleSubmitProposal = (formData) => {
+    if (currentAccount.role !== 'SUBMITTER') {
+      setNotification({
+        type: 'error',
+        title: 'Transaction Reverted (RBAC Violation)',
+        message: 'Akses ditolak: Hanya role SUBMITTER (Kantah/Pemdes) yang dapat mengajukan permohonan.',
+      });
+      return;
     }
+
+    const txHash = generateMockTxHash();
+
+    if (formData.zone === 'PERAIRAN' && !formData.hasKKPRL) {
+      setEventLogs((prev) => [
+        {
+          id: `LOG-${Date.now()}`,
+          timestamp: nowStr(),
+          event: 'GeospatialGuardRejected',
+          actor: currentAccount.institution,
+          certId: formData.girikNumber,
+          detail: `DITOLAK OTOMATIS: Koordinat (${formData.latitude}, ${formData.longitude}) berada di zona PERAIRAN tanpa izin KKPRL.`,
+          txHash,
+        },
+        ...prev,
+      ]);
+
+      setNotification({
+        type: 'error',
+        title: 'Auto-Reject: Geospatial Guard Triggered',
+        message: 'Geospatial Guard: Koordinat perairan wajib memiliki izin KKPRL. Percobaan penerbitan dicatat ke log audit.',
+        txHash,
+      });
+      return;
+    }
+
+    const duplicate = certificates.some(
+      (c) => c.girikNumber === formData.girikNumber || c.documentHash === formData.documentHash
+    );
+    if (duplicate) {
+      setNotification({
+        type: 'error',
+        title: 'Transaction Reverted (Duplicate Entry)',
+        message: 'Nomor Girik atau Hash SHA-256 dokumen sudah pernah terdaftar di Smart Contract.',
+      });
+      return;
+    }
+
+    const newId = `CERT-2026-00${certificates.length + 1}`;
+    const newCert = {
+      id: newId,
+      ...formData,
+      status: 'PENDING',
+      submittedBy: currentAccount.address,
+      createdAt: nowStr(),
+      txHash,
+      votes: {},
+      revocationReason: null,
+    };
+
+    setCertificates((prev) => [newCert, ...prev]);
+    setEventLogs((prev) => [
+      {
+        id: `LOG-${Date.now()}`,
+        timestamp: nowStr(),
+        event: 'ProposalSubmitted',
+        actor: currentAccount.institution,
+        certId: newId,
+        detail: `Pengajuan ${formData.girikNumber} (${formData.zone}) berhasil masuk antrean kuorum 5/7.`,
+        txHash,
+      },
+      ...prev,
+    ]);
+
+    setNotification({
+      type: 'success',
+      title: 'Pengajuan Berhasil Dicatat On-Chain',
+      message: `ID ${newId} berstatus PENDING dan siap diverifikasi oleh 7 lembaga validator.`,
+      txHash,
+    });
+    setActiveTab('validator');
+  };
+
+  const handleVote = (certId, decision) => {
+    if (currentAccount.role !== 'VALIDATOR' && currentAccount.role !== 'MA_ROLE') {
+      setNotification({
+        type: 'error',
+        title: 'Transaction Reverted (RBAC Violation)',
+        message: 'Hanya alamat wallet yang terdaftar sebagai 7 Validator yang berhak melakukan voting.',
+      });
+      return;
+    }
+
+    const validatorId = currentAccount.validatorId;
+    const target = certificates.find((c) => c.id === certId);
+    if (!target || target.status !== 'PENDING') return;
+
+    if (target.votes[validatorId]) {
+      setNotification({
+        type: 'error',
+        title: 'Transaction Reverted (Anti Double-Vote)',
+        message: 'Instansi Anda sudah memberikan suara pada permohonan ini.',
+      });
+      return;
+    }
+
+    const updatedVotes = { ...target.votes, [validatorId]: decision };
+    const approveCount = Object.values(updatedVotes).filter((v) => v === 'APPROVE').length;
+    const rejectCount = Object.values(updatedVotes).filter((v) => v === 'REJECT').length;
+
+    let newStatus = 'PENDING';
+    if (approveCount >= 5) newStatus = 'ISSUED';
+    else if (rejectCount >= 3) newStatus = 'REJECTED';
+
+    const txHash = generateMockTxHash();
+    const validatorObj = VALIDATORS.find((v) => v.id === validatorId);
+
+    setCertificates((prev) =>
+      prev.map((c) => (c.id === certId ? { ...c, votes: updatedVotes, status: newStatus } : c))
+    );
+
+    const newLogs = [
+      {
+        id: `LOG-${Date.now()}`,
+        timestamp: nowStr(),
+        event: 'ValidatorVoted',
+        actor: validatorObj?.name || currentAccount.institution,
+        certId,
+        detail: `Memberikan suara ${decision} pada ${certId} (Total Setuju: ${approveCount}/5).`,
+        txHash,
+      },
+    ];
+
+    if (newStatus === 'ISSUED') {
+      newLogs.unshift({
+        id: `LOG-${Date.now() + 1}`,
+        timestamp: nowStr(),
+        event: 'CertificateIssued',
+        actor: 'Konsorsium 5/7 Validator',
+        certId,
+        detail: `Kuorum 5/7 tercapai! Sertifikat ${certId} resmi berstatus ISSUED.`,
+        txHash,
+      });
+    }
+
+    setEventLogs((prev) => [...newLogs, ...prev]);
+    setNotification({
+      type: 'success',
+      title: newStatus === 'ISSUED' ? 'Kuorum Tercapai — Sertifikat ISSUED!' : 'Suara Validator Tercatat',
+      message: `${validatorObj?.code} mencatat ${decision}. Progress persetujuan: ${approveCount}/5.`,
+      txHash,
+    });
+  };
+
+  const handleRevoke = (certId, reason) => {
+    if (currentAccount.role !== 'MA_ROLE') {
+      setNotification({
+        type: 'error',
+        title: 'Transaction Reverted (MA_ROLE Required)',
+        message: 'Hanya Mahkamah Agung (MA) yang dapat mencabut sertifikat terbit.',
+      });
+      return;
+    }
+
+    const txHash = generateMockTxHash();
+    setCertificates((prev) =>
+      prev.map((c) => (c.id === certId ? { ...c, status: 'REVOKED', revocationReason: reason } : c))
+    );
+
+    setEventLogs((prev) => [
+      {
+        id: `LOG-${Date.now()}`,
+        timestamp: nowStr(),
+        event: 'CertificateRevoked',
+        actor: 'Mahkamah Agung (MA)',
+        certId,
+        detail: `Sertifikat ${certId} dicabut berdasarkan ${reason}. Riwayat 5 validator awal tetap tersimpan permanen.`,
+        txHash,
+      },
+      ...prev,
+    ]);
+
+    setNotification({
+      type: 'success',
+      title: 'Sertifikat Dicabut (REVOKED)',
+      message: `${certId} diubah menjadi REVOKED sesuai putusan MA, jejak audit validator awal tetap utuh.`,
+      txHash,
+    });
   };
 
   return (
-    <div className="min-h-screen bg-stone-100 text-stone-900 flex flex-col antialiased">
+    <div className="min-h-screen bg-[#F3F4F6] text-gray-900">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        wallet={wallet}
-        onConnect={handleConnect}
-        onSwitchNetwork={handleSwitchNetwork}
-        loadingWallet={loadingWallet}
+        currentAccount={currentAccount}
+        onSelectDemoAccount={handleSelectDemoAccount}
+        onConnectMetaMask={handleConnectMetaMask}
       />
 
-      <RoleBanner wallet={wallet} roleInfo={roleInfo} />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+        <RoleBanner currentAccount={currentAccount} />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
-        {globalError && (
-          <div className="p-4 rounded bg-red-50 border-l-4 border-red-700 text-red-950 text-sm">
-            {globalError}
-          </div>
+        {activeTab === 'audit' && <DashboardAuditPage certificates={certificates} eventLogs={eventLogs} />}
+        {activeTab === 'submit' && (
+          <SubmitProposalPage currentAccount={currentAccount} onSubmitProposal={handleSubmitProposal} />
         )}
-
-        {activeTab === "submit" && (
-          <SubmitProposalPage
-            wallet={wallet}
-            roleInfo={roleInfo}
-            onProposalSubmitted={() => loadBlockchainData(wallet)}
+        {activeTab === 'validator' && (
+          <ValidatorPanelPage
+            certificates={certificates}
+            currentAccount={currentAccount}
+            onVote={handleVote}
+            onRevoke={handleRevoke}
           />
         )}
-
-        {activeTab === "validator" && (
-          <ValidatorPage
-            wallet={wallet}
-            roleInfo={roleInfo}
-            proposals={proposals}
-            loadingProposals={loadingProposals}
-            onRefresh={() => loadBlockchainData(wallet)}
-          />
-        )}
-
-        {activeTab === "audit" && (
-          <div className="p-10 rounded-lg bg-white border border-stone-200 text-center space-y-2">
-            <h2 className="text-lg font-bold text-stone-900">
-              Dashboard Audit Real-Time KPK & Ombudsman
-            </h2>
-            <p className="text-sm text-stone-600">
-              Menunggu integrasi halaman <code className="font-mono text-xs bg-stone-100 px-1.5 py-0.5 rounded border border-stone-200">AuditDashboardPage.jsx</code> dari branch <code className="font-mono text-xs text-slate-800">feat/frontend-ui</code>.
-            </p>
-          </div>
-        )}
-
-        {activeTab === "verify" && (
-          <div className="p-10 rounded-lg bg-white border border-stone-200 text-center space-y-2">
-            <h2 className="text-lg font-bold text-stone-900">
-              Modul D: Verifikasi Keaslian Dokumen (SHA-256)
-            </h2>
-            <p className="text-sm text-stone-600">
-              Menunggu integrasi halaman <code className="font-mono text-xs bg-stone-100 px-1.5 py-0.5 rounded border border-stone-200">VerifyDocumentPage.jsx</code> dari branch <code className="font-mono text-xs text-slate-800">feat/frontend-ui</code>.
-            </p>
-          </div>
-        )}
+        {activeTab === 'verify' && <VerifyDocumentPage certificates={certificates} />}
       </main>
 
-      <footer className="bg-white border-t border-stone-200 py-4 text-center text-xs text-stone-500">
-        TanahChain · Consortium Land Ledger (Studi Kasus Pagar Laut Tangerang)
-      </footer>
+      <TxNotification notification={notification} onClose={() => setNotification(null)} />
     </div>
   );
 }

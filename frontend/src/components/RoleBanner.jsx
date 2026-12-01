@@ -1,46 +1,28 @@
-import { CONTRACT_ADDRESS } from "../web3/contractConfig";
-import { shortenAddress } from "../web3/walletService";
+import React from 'react';
 
-const ROLE_STYLES = {
-  SUBMITTER: "bg-sky-100 text-sky-900 border-sky-300",
-  VALIDATOR: "bg-emerald-100 text-emerald-900 border-emerald-300",
-  MA_VALIDATOR: "bg-indigo-100 text-indigo-900 border-indigo-300",
-  ADMIN: "bg-amber-100 text-amber-900 border-amber-300",
-  OBSERVER: "bg-stone-200 text-stone-800 border-stone-300",
-};
+export default function RoleBanner({ currentAccount }) {
+  const accentBorder = {
+    SUBMITTER: 'border-l-blue-700',
+    VALIDATOR: 'border-l-emerald-700',
+    MA_ROLE: 'border-l-amber-600',
+    OBSERVER: 'border-l-gray-700',
+  };
 
-export default function RoleBanner({ wallet, roleInfo }) {
   return (
-    <div className="bg-stone-100 border-b border-stone-200">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-stone-500 font-medium">Akses Wallet:</span>
-          {wallet?.address ? (
-            <>
-              <span
-                className={`px-2 py-0.5 rounded border font-semibold ${
-                  ROLE_STYLES[roleInfo.role] || ROLE_STYLES.OBSERVER
-                }`}
-              >
-                {roleInfo.role}
-              </span>
-              <span className="text-stone-800 font-semibold">
-                {roleInfo.institution}
-              </span>
-            </>
-          ) : (
-            <span className="text-stone-700">
-              Mode Baca Saja — hubungkan MetaMask untuk bertransaksi sesuai peran RBAC.
-            </span>
-          )}
-        </div>
-
-        <div className="text-stone-500 font-mono">
-          Kontrak:{" "}
-          <span className="text-stone-800 font-semibold">
-            {shortenAddress(CONTRACT_ADDRESS)}
-          </span>
-        </div>
+    <div
+      className={`bg-white border border-gray-300 border-l-4 ${
+        accentBorder[currentAccount.role] || 'border-l-[#0B1F3A]'
+      } rounded px-4 py-2.5 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2`}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span className="font-mono uppercase text-gray-500">Otoritas Aktif:</span>
+        <span className="font-semibold text-gray-900">{currentAccount.institution}</span>
+        <span className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 font-mono text-[11px] text-gray-800">
+          {currentAccount.role}
+        </span>
+      </div>
+      <div className="text-xs font-mono text-gray-600">
+        Address: <span className="text-gray-900">{currentAccount.address.slice(0, 10)}...{currentAccount.address.slice(-6)}</span>
       </div>
     </div>
   );
