@@ -1,5 +1,6 @@
 import React from 'react';
-import { DEMO_ACCOUNTS } from '../data/institutions';
+import { CHAIN_ID, CONTRACT_ADDRESS, NETWORK_NAME } from '../web3/contractConfig';
+import { shortenAddress } from '../web3/walletService';
 
 const TABS = [
   { id: 'audit', label: 'Log Audit & Pengawasan' },
@@ -8,7 +9,15 @@ const TABS = [
   { id: 'verify', label: 'Verifikasi Dokumen' },
 ];
 
-export default function Navbar({ activeTab, setActiveTab, currentAccount, onSelectDemoAccount, onConnectMetaMask }) {
+export default function Navbar({
+  activeTab,
+  setActiveTab,
+  wallet,
+  loadingData,
+  onConnectMetaMask,
+  onSwitchNetwork,
+  onRefresh,
+}) {
   return (
     <header className="bg-white border-b border-gray-300">
       {/* Top Institutional Strip */}
@@ -19,7 +28,7 @@ export default function Navbar({ activeTab, setActiveTab, currentAccount, onSele
             <span>SISTEM REGISTRASI PERTANAHAN TERPADU — KONSORSIUM LINTAS LEMBAGA</span>
           </div>
           <div className="font-mono text-gray-400">
-            JARINGAN: ETHEREUM SEPOLIA / LOKAL RPC
+            JARINGAN: {NETWORK_NAME.toUpperCase()} (ID {CHAIN_ID}) · KONTRAK: {shortenAddress(CONTRACT_ADDRESS)}
           </div>
         </div>
       </div>
@@ -39,7 +48,7 @@ export default function Navbar({ activeTab, setActiveTab, currentAccount, onSele
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-bold tracking-tight text-[#0B1F3A]">TANAHCHAIN</h1>
                 <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-gray-100 border border-gray-300 text-gray-700">
-                  PoC v1.0
+                  On-Chain PoC
                 </span>
               </div>
               <p className="text-xs text-gray-600">
@@ -48,32 +57,44 @@ export default function Navbar({ activeTab, setActiveTab, currentAccount, onSele
             </div>
           </div>
 
-          {/* Kontrol Akun & Wallet */}
+          {/* Kontrol Wallet MetaMask */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-col">
-              <label className="text-[10px] font-mono uppercase text-gray-500 mb-0.5">Simulasi Akun Lembaga</label>
-              <select
-                value={currentAccount.address}
-                onChange={(e) => onSelectDemoAccount(e.target.value)}
-                className="bg-gray-50 text-xs text-gray-800 border border-gray-300 rounded px-2.5 py-1.5 focus:outline-none focus:border-[#0B1F3A]"
-              >
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <option key={acc.address} value={acc.address}>
-                    {acc.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {wallet?.address ? (
+              <>
+                {!wallet.isCorrectNetwork ? (
+                  <button
+                    onClick={onSwitchNetwork}
+                    className="bg-red-700 hover:bg-red-800 text-white text-xs font-semibold px-3 py-1.5 rounded border border-red-800 transition"
+                  >
+                    Pindah ke {NETWORK_NAME}
+                  </button>
+                ) : (
+                  <button
+                    onClick={onRefresh}
+                    disabled={loadingData}
+                    className="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-800 text-xs font-medium px-3 py-1.5 rounded border border-gray-300 transition"
+                  >
+                    {loadingData ? 'Menyinkronkan...' : 'Sinkronkan Ledger'}
+                  </button>
+                )}
 
-            <div className="flex flex-col">
-              <span className="text-[10px] font-mono uppercase text-transparent mb-0.5 select-none hidden sm:block">Wallet</span>
+                <div className="bg-[#0B1F3A] text-white text-xs font-mono px-3 py-1.5 rounded border border-[#0B1F3A] flex items-center gap-2">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      wallet.isCorrectNetwork ? 'bg-emerald-400' : 'bg-red-400'
+                    }`}
+                  />
+                  <span>{shortenAddress(wallet.address)}</span>
+                </div>
+              </>
+            ) : (
               <button
                 onClick={onConnectMetaMask}
-                className="bg-[#0B1F3A] hover:bg-[#15345E] text-white text-xs font-medium px-3.5 py-1.5 rounded border border-[#0B1F3A] transition"
+                className="bg-[#0B1F3A] hover:bg-[#15345E] text-white text-xs font-medium px-4 py-2 rounded border border-[#0B1F3A] transition"
               >
                 Hubungkan MetaMask
               </button>
-            </div>
+            )}
           </div>
         </div>
       </div>

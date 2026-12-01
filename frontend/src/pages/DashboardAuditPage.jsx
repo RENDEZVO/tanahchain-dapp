@@ -1,5 +1,6 @@
 import React from 'react';
 import { OBSERVERS } from '../data/institutions';
+import { getExplorerTxUrl } from '../web3/walletService';
 
 export default function DashboardAuditPage({ certificates, eventLogs }) {
   const stats = {
@@ -34,7 +35,7 @@ export default function DashboardAuditPage({ certificates, eventLogs }) {
             <div className="text-2xl font-bold text-emerald-800 mt-1 font-mono">{stats.issued}</div>
           </div>
           <div className="p-4">
-            <div className="text-[11px] font-mono uppercase text-red-800">Ditolak Geospatial Guard</div>
+            <div className="text-[11px] font-mono uppercase text-red-800">Ditolak Guard / Konsensus</div>
             <div className="text-2xl font-bold text-red-800 mt-1 font-mono">{stats.rejected}</div>
           </div>
           <div className="p-4">
@@ -52,7 +53,7 @@ export default function DashboardAuditPage({ certificates, eventLogs }) {
               Catatan Peristiwa Blockchain (Immutable Audit Trail)
             </h3>
             <p className="text-[11px] text-gray-600 mt-0.5">
-              Seluruh riwayat pengajuan, penolakan koordinat laut, persetujuan validator, dan pencabutan tercatat permanen.
+              Seluruh riwayat pengajuan, penolakan koordinat laut, persetujuan validator, dan pencabutan tercatat permanen dari event on-chain.
             </p>
           </div>
         </div>
@@ -69,36 +70,56 @@ export default function DashboardAuditPage({ certificates, eventLogs }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {eventLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-gray-50">
-                  <td className="py-2.5 px-4 font-mono text-gray-600 whitespace-nowrap border-r border-gray-100">
-                    {log.timestamp}
-                  </td>
-                  <td className="py-2.5 px-4 whitespace-nowrap border-r border-gray-100">
-                    <span
-                      className={`px-2 py-0.5 rounded-sm font-mono text-[11px] border ${
-                        log.event.includes('Rejected') || log.event.includes('Revoked')
-                          ? 'bg-red-50 text-red-900 border-red-300'
-                          : 'bg-blue-50 text-blue-900 border-blue-300'
-                      }`}
-                    >
-                      {log.event}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-4 font-semibold text-gray-900 border-r border-gray-100">{log.actor}</td>
-                  <td className="py-2.5 px-4 text-gray-700 border-r border-gray-100">{log.detail}</td>
-                  <td className="py-2.5 px-4 font-mono">
-                    <a
-                      href={`https://sepolia.etherscan.io/tx/${log.txHash}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-blue-700 hover:underline"
-                    >
-                      {log.txHash.slice(0, 12)}...
-                    </a>
+              {eventLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-gray-500">
+                    Belum ada transaksi tercatat pada Smart Contract ini. Ajukan permohonan pertama pada menu Permohonan Sertifikat.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                eventLogs.map((log) => {
+                  const explorerUrl =
+                    log.txHash && log.txHash.startsWith('0x') ? getExplorerTxUrl(log.txHash) : null;
+                  return (
+                    <tr key={log.id} className="hover:bg-gray-50">
+                      <td className="py-2.5 px-4 font-mono text-gray-600 whitespace-nowrap border-r border-gray-100">
+                        {log.timestamp}
+                      </td>
+                      <td className="py-2.5 px-4 whitespace-nowrap border-r border-gray-100">
+                        <span
+                          className={`px-2 py-0.5 rounded-sm font-mono text-[11px] border ${
+                            log.event.includes('Rejected') || log.event.includes('Revoked')
+                              ? 'bg-red-50 text-red-900 border-red-300'
+                              : 'bg-blue-50 text-blue-900 border-blue-300'
+                          }`}
+                        >
+                          {log.event}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 font-semibold text-gray-900 border-r border-gray-100">
+                        {log.actor}
+                      </td>
+                      <td className="py-2.5 px-4 text-gray-700 border-r border-gray-100">{log.detail}</td>
+                      <td className="py-2.5 px-4 font-mono">
+                        {explorerUrl ? (
+                          <a
+                            href={explorerUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-blue-700 hover:underline"
+                          >
+                            {log.txHash.slice(0, 12)}...
+                          </a>
+                        ) : (
+                          <span className="text-gray-600">
+                            {log.txHash ? `${log.txHash.slice(0, 14)}...` : '-'}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
