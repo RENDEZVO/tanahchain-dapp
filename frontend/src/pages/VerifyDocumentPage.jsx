@@ -1,27 +1,56 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import CertificateCard from '../components/CertificateCard';
+import { hashFileSHA256 } from '../web3/hashHelper';
+import { verifyDocumentOnChain } from '../web3/landRegistryService';
 
-export default function VerifyDocumentPage({ certificates }) {
+const normalizeHash = (val) => String(val || '').trim().toLowerCase().replace(/^0x/, '');
+
+export default function VerifyDocumentPage({ certificates, isConnected }) {
   const [query, setQuery] = useState('');
   const [uploadedHash, setUploadedHash] = useState('');
+  const [onChainCheck, setOnChainCheck] = useState(null);
 
   const handleFileVerify = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const buffer = await file.arrayBuffer();
-    const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
-    const hex = '0x' + Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, '0')).join('');
-    setUploadedHash(hex);
-    setQuery(hex);
+    const hex = await hashFileSHA256(file);
+    const fullHex = `0x${hex}`;
+    setUploadedHash(fullHex);
+    setQuery(fullHex);
   };
+
+  const trimmed = query.trim();
+  const normalizedQuery = normalizeHash(trimmed);
 
   const matched = certificates.find(
     (c) =>
-      query.trim() !== '' &&
-      (c.id.toLowerCase() === query.trim().toLowerCase() ||
-        c.girikNumber.toLowerCase() === query.trim().toLowerCase() ||
-        c.documentHash.toLowerCase() === query.trim().toLowerCase())
+      trimmed !== '' &&
+      (c.id.toLowerCase() === trimmed.toLowerCase() ||
+        c.girikNumber.toLowerCase() === trimmed.toLowerCase() ||
+        normalizeHash(c.documentHash) === normalizedQuery)
   );
+
+  // Verifikasi silang langsung ke fungsi view verifyDocument() pada Smart Contract
+  useEffect(() => {
+    let active = true;
+    async function runOnChainCheck() {
+      if (!isConnected || !matched) {
+        setOnChainCheck(null);
+        return;
+      }
+      try {
+        const hashToVerify = uploadedHash || matched.documentHash;
+        const res = await verifyDocumentOnChain(matched.proposalId, hashToVerify);
+        if (active) setOnChainCheck(res);
+      } catch {
+        if (active) setOnChainCheck(null);
+      }
+    }
+    runOnChainCheck();
+    return () => {
+      active = false;
+    };
+  }, [isConnected, matched, uploadedHash]);
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
@@ -31,7 +60,7 @@ export default function VerifyDocumentPage({ certificates }) {
             Layanan Pengecekan Keaslian Sertifikat & Warkah Digital
           </h2>
           <p className="text-xs text-gray-600 mt-0.5">
-            Verifikasi silang ID Sertifikat, Nomor Girik, atau pencocokan digest SHA-256 berkas fisik dengan catatan on-chain.
+            Verifikasi silang ID Sertifikat, Nomor Girik, atau pencocokan digest SHA-256 berkas fisik langsung dengan catatan Smart Contract.
           </p>
         </div>
 
@@ -42,9 +71,12 @@ export default function VerifyDocumentPage({ certificates }) {
             </label>
             <input
               type="text"
-              placeholder="Contoh: CERT-2026-002 atau GIRIK-C.0514/2026 atau 0x9f86d0..."
+              placeholder="Contoh: CERT-2026-001 atau nomor girik atau 0x9f86d0..."
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setUploadedHash('');
+              }}
               className="w-full border border-gray-300 rounded px-3.5 py-2 text-sm font-mono focus:outline-none focus:border-[#0B1F3A]"
             />
           </div>
@@ -62,12 +94,19 @@ export default function VerifyDocumentPage({ certificates }) {
         </div>
       </div>
 
-      {query.trim() !== '' && (
+      {trimmed !== '' && (
         <div>
           {matched ? (
             <div className="space-y-3">
-              <div className="p-3 bg-emerald-50 border border-emerald-400 text-xs text-emerald-950 font-medium">
-                <strong>HASIL VERIFIKASI VALID:</strong> Dokumen ditemukan pada ledger TanahChain. Rincian status hukum dan daftar instansi validator tercantum di bawah ini.
+              <div className="p-3 bg-emerald-50 border border-emerald-400 text-xs text-emerald-950 font-medium space-y-1">
+                <div>
+                  <strong>HASIL VERIFIKASI VALID:</strong> Dokumen ditemukan pada Smart Contract TanahChain.
+                </div>
+                {onChainCheck && (
+                  <div className="font-mono text-[11px] text-emerald-900">
+                    On-Chain verifyDocument(): {onChainCheck.isHashMatch ? 'HASH COCOK (MATCH)' : 'HASH TIDAK COCOK'} · Status: {onChainCheck.statusLabel}
+                  </div>
+                )}
               </div>
               <CertificateCard cert={matched} />
             </div>

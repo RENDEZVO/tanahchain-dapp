@@ -202,3 +202,46 @@ Naufal melakukan merge dan menyambungkan prop/event UI ke src/web3/landRegistryS
 [ ] Video / Presentasi Demo Aplikasi (ringkasan AF3 + live demo transaksi).
 
 [ ] (Opsional Bonus +15%) Draft Manuskrip Karya Ilmiah format SINTA (6–8 halaman) lengkap dengan tabel gas fee, latensi, dan tangkapan layar pengujian.
+
+simpanan output gas used:
+TanahChain - LandRegistry Smart Contract
+    Setup Konsorsium & Role-Based Access Control (RBAC)
+      ✔ Harus mendaftarkan 1 Submitter dan 7 Validator instansi dengan benar
+      ✔ Harus menolak deploy jika Submitter merangkap sebagai Validator
+    Skenario 1: Alur Normal & Kuorum 5 dari 7 Validator
+      [Gas] submitProposal (Darat Valid): 330865
+      [Gas] voteProposal (Quorum ke-5 -> ISSUED): 138136
+      ✔ Harus menerbitkan sertifikat (ISSUED) tepat pada persetujuan validator ke-5 dan memverifikasi hash dokumen
+    Skenario 2: Mitigasi Kasus Pagar Laut (Koordinat Perairan & Duplikasi)
+      ✔ Harus otomatis menolak (revert) pengajuan di zona PERAIRAN tanpa izin KKPRL
+      ✔ Harus menolak duplikasi nomor girik atau hash dokumen (Anti Sertifikat Ganda)
+    Skenario 3: Insider Threat, Akses Ilegal, Anti Double-Vote & Penolakan Kuorum
+      ✔ Harus menolak akun non-validator (Submitter / Observer) yang mencoba voting
+      ✔ Harus menolak validator yang mencoba voting dua kali (Anti Double-Vote)
+      ✔ Harus gagal menerbitkan sertifikat jika hanya 3 validator yang berkolusi (tetap PENDING)
+      ✔ Harus otomatis berstatus REJECTED jika 3 validator menolak (mustahil capai 5/7)
+    Skenario 4: Pencabutan Sertifikat oleh MA & Jejak Audit Permanen
+      ✔ Harus menolak pihak selain Mahkamah Agung (misal ATR/BPN) yang mencoba mencabut sertifikat
+      [Gas] revokeCertificate (oleh MA): 196779
+      ✔ Harus mengubah status jadi REVOKED oleh MA sambil mempertahankan jejak 5 approver awal untuk audit KPK/Ombudsman
+
+
+  11 passing (1s)
+
+Deploying TanahChain LandRegistry ke network: hardhat (Chain ID: 31337)
+Deployer / Admin : 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+Submitter        : 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+---------------------------------------------------------
+Validator [1] ATR/BPN            : 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+Validator [2] KKP                : 0x90F79bf6EB2c4f870365E785982E1f101E93b906
+Validator [3] BIG                : 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65
+Validator [4] Kemendagri & Pemda : 0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc
+Validator [5] Mahkamah Agung     : 0x976EA74026E726554dB657fA54763abd0C3a0aa9
+Validator [6] IPPAT              : 0x14dC79964da2C08b23698B3D3cc7Ca32193d9955
+Validator [7] Kejaksaan Agung    : 0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f
+=========================================================
+
+[SUKSES] LandRegistry deployed di : 0x5FbDB2315678afecb367f032d93F642f64180aa3
+[GAS]    Deploy Gas Used          : 2839939
+[TX]     Transaction Hash         : 0x9a0e3954ee1f41d277b5ea967db76a2d8a2ec8c2a5e1e48363316cd7434810d4
+[EXPORT] ABI & Config disimpan ke : frontend/src/web3/contractConfig.js

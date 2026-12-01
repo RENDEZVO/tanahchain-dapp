@@ -1,14 +1,8 @@
 import React, { useState } from 'react';
 import { PRESET_CASES } from '../data/mockCases';
+import { hashFileSHA256 } from '../web3/hashHelper';
 
-async function computeFileSHA256(file) {
-  const buffer = await file.arrayBuffer();
-  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return '0x' + hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-export default function SubmitProposalPage({ currentAccount, onSubmitProposal }) {
+export default function SubmitProposalPage({ currentAccount, onSubmitProposal, submitting }) {
   const [form, setForm] = useState(PRESET_CASES.daratValid);
   const [isHashing, setIsHashing] = useState(false);
 
@@ -21,10 +15,10 @@ export default function SubmitProposalPage({ currentAccount, onSubmitProposal })
     if (!file) return;
     setIsHashing(true);
     try {
-      const sha256 = await computeFileSHA256(file);
+      const hex = await hashFileSHA256(file);
       setForm((prev) => ({
         ...prev,
-        documentHash: sha256,
+        documentHash: `0x${hex}`,
         fileName: file.name,
       }));
     } finally {
@@ -76,7 +70,8 @@ export default function SubmitProposalPage({ currentAccount, onSubmitProposal })
         <form onSubmit={handleSubmit} className="p-5 space-y-5">
           {currentAccount.role !== 'SUBMITTER' && (
             <div className="p-3 bg-amber-50 border border-amber-400 text-xs text-amber-950">
-              <strong>Peringatan Otoritas:</strong> Akun aktif Anda berstatus <span className="font-mono">{currentAccount.role}</span>. Transaksi akan ditolak kontrak kecuali menggunakan akun <span className="font-mono">SUBMITTER</span>.
+              <strong>Peringatan Otoritas:</strong> Akun aktif Anda berstatus{' '}
+              <span className="font-mono">{currentAccount.role}</span>. Transaksi akan ditolak Smart Contract (<span className="font-mono">onlySubmitter</span>) kecuali menggunakan wallet <span className="font-mono">SUBMITTER</span>.
             </div>
           )}
 
@@ -196,9 +191,10 @@ export default function SubmitProposalPage({ currentAccount, onSubmitProposal })
           <div className="pt-2 flex justify-end">
             <button
               type="submit"
-              className="bg-[#0B1F3A] hover:bg-[#15345E] text-white font-semibold px-6 py-2 rounded text-xs uppercase tracking-wider transition"
+              disabled={submitting || isHashing}
+              className="bg-[#0B1F3A] hover:bg-[#15345E] disabled:opacity-50 text-white font-semibold px-6 py-2 rounded text-xs uppercase tracking-wider transition"
             >
-              Ajukan ke Ledger Konsorsium
+              {submitting ? 'Menunggu Konfirmasi MetaMask...' : 'Ajukan ke Ledger Konsorsium'}
             </button>
           </div>
         </form>
