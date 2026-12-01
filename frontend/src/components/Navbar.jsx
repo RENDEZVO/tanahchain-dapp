@@ -18,6 +18,8 @@ export default function Navbar({
   onSwitchNetwork,
   onRefresh,
 }) {
+  const isSepoliaActive = wallet?.isCorrectNetwork && Number(CHAIN_ID) === 11155111;
+
   return (
     <header className="bg-white border-b border-gray-300">
       {/* Top Institutional Strip */}
@@ -37,7 +39,6 @@ export default function Navbar({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="flex items-center gap-3">
-            {/* Emblem Geometris Bidang Tanah */}
             <div className="w-10 h-10 bg-[#0B1F3A] border border-amber-500/60 rounded flex items-center justify-center shrink-0">
               <svg className="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                 <path strokeLinecap="square" strokeLinejoin="miter" d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z" />
@@ -50,6 +51,11 @@ export default function Navbar({
                 <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-gray-100 border border-gray-300 text-gray-700">
                   On-Chain PoC
                 </span>
+                {isSepoliaActive && (
+                  <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-emerald-50 border border-emerald-500 text-emerald-800 rounded-sm">
+                    SEPOLIA TESTNET
+                  </span>
+                )}
               </div>
               <p className="text-xs text-gray-600">
                 Ledger Validasi Sertifikat Tanah & Pengawasan Tata Ruang Pesisir
@@ -99,7 +105,7 @@ export default function Navbar({
         </div>
       </div>
 
-      {/* Navigation Tabs (Underline Style) */}
+      {/* Navigation Tabs */}
       <div className="bg-gray-50 border-t border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex space-x-6 overflow-x-auto">

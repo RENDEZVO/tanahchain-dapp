@@ -18,9 +18,9 @@ export default function QuorumTracker({ votes = {} }) {
       </div>
 
       {/* Bar tipis tegas */}
-      <div className="w-full bg-gray-200 h-1.5 mb-3">
+      <div className="w-full bg-gray-200 h-1.5 mb-3 overflow-hidden">
         <div
-          className="bg-[#0B1F3A] h-1.5 transition-all duration-300"
+          className="bg-[#0B1F3A] h-1.5 transition-all duration-500 ease-out"
           style={{ width: `${progressPct}%` }}
         />
       </div>

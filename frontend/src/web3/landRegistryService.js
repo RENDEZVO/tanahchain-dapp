@@ -180,15 +180,21 @@ export async function verifyDocumentOnChain(proposalId, documentHash) {
 
 /**
  * Mengambil seluruh jejak Event on-chain untuk Dashboard Audit KPK & Ombudsman.
+ * Dibatasi maksimal 9.000 blok terakhir agar sesuai dengan limit eth_getLogs Sepolia (10.000 blok).
  */
 export async function fetchAuditEvents() {
-  const contract = await getReadContract();
+  const provider = getBrowserProvider();
+  const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+
+  const latestBlock = await provider.getBlockNumber();
+  const fromBlock = Math.max(0, latestBlock - 9000);
+
   const [submitted, votes, issued, rejected, revoked] = await Promise.all([
-    contract.queryFilter(contract.filters.ProposalSubmitted()),
-    contract.queryFilter(contract.filters.VoteCast()),
-    contract.queryFilter(contract.filters.CertificateIssued()),
-    contract.queryFilter(contract.filters.ProposalRejected()),
-    contract.queryFilter(contract.filters.CertificateRevoked()),
+    contract.queryFilter(contract.filters.ProposalSubmitted(), fromBlock, latestBlock),
+    contract.queryFilter(contract.filters.VoteCast(), fromBlock, latestBlock),
+    contract.queryFilter(contract.filters.CertificateIssued(), fromBlock, latestBlock),
+    contract.queryFilter(contract.filters.ProposalRejected(), fromBlock, latestBlock),
+    contract.queryFilter(contract.filters.CertificateRevoked(), fromBlock, latestBlock),
   ]);
 
   const events = [

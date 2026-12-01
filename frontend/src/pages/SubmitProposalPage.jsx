@@ -1,13 +1,48 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { PRESET_CASES } from '../data/mockCases';
 import { hashFileSHA256 } from '../web3/hashHelper';
+import InteractiveLandMap from '../components/InteractiveLandMap';
 
-export default function SubmitProposalPage({ currentAccount, onSubmitProposal, submitting }) {
+export default function SubmitProposalPage({
+  currentAccount,
+  onSubmitProposal,
+  submitting,
+  certificates = [],
+}) {
   const [form, setForm] = useState(PRESET_CASES.daratValid);
   const [isHashing, setIsHashing] = useState(false);
 
+  // Cek tumpang tindih koordinat dengan bidang terdaftar (< 0.0005 derajat)
+  const overlappingCert = useMemo(() => {
+    const lat = parseFloat(form.latitude);
+    const lng = parseFloat(form.longitude);
+    if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+
+    return (certificates || []).find((cert) => {
+      const cLat = parseFloat(cert.latitude);
+      const cLng = parseFloat(cert.longitude);
+      if (Number.isNaN(cLat) || Number.isNaN(cLng)) return false;
+      const isActiveStatus = ['PENDING', 'ISSUED', 'REVOKED'].includes(cert.status);
+      return (
+        isActiveStatus &&
+        Math.abs(cLat - lat) < 0.0005 &&
+        Math.abs(cLng - lng) < 0.0005
+      );
+    });
+  }, [form.latitude, form.longitude, certificates]);
+
   const applyPreset = (key) => {
     setForm({ ...PRESET_CASES[key] });
+  };
+
+  const handleSelectMapLocation = ({ latitude, longitude, zone }) => {
+    setForm((prev) => ({
+      ...prev,
+      latitude,
+      longitude,
+      zone,
+      hasKKPRL: zone === 'DARAT' ? false : prev.hasKKPRL,
+    }));
   };
 
   const handleFileUpload = async (e) => {
@@ -28,6 +63,7 @@ export default function SubmitProposalPage({ currentAccount, onSubmitProposal, s
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (overlappingCert) return;
     onSubmitProposal(form);
   };
 
@@ -117,11 +153,28 @@ export default function SubmitProposalPage({ currentAccount, onSubmitProposal, s
             </div>
           </div>
 
-          {/* Bagian II */}
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-gray-700 border-b border-gray-200 pb-1.5 mb-3">
+          {/* Bagian II + Peta Satelit Interaktif */}
+          <div className="space-y-3">
+            <div className="text-xs font-bold uppercase tracking-wider text-gray-700 border-b border-gray-200 pb-1.5">
               II. Data Geospasial & Validasi Tata Ruang
             </div>
+
+            <InteractiveLandMap
+              certificates={certificates}
+              selectable={true}
+              selectedCoords={{ latitude: form.latitude, longitude: form.longitude }}
+              onSelectLocation={handleSelectMapLocation}
+              height="310px"
+            />
+
+            {overlappingCert && (
+              <div className="p-3 bg-red-50 border border-red-400 text-xs text-red-950 font-medium">
+                <strong>BIDANG TANAH SUDAH TERDAFTAR / DALAM SENGKETA — Tidak dapat mengajukan sertifikat di blok yang sama</strong>{' '}
+                (Tumpang tindih dengan <span className="font-mono font-bold">{overlappingCert.id}</span> · Status:{' '}
+                <span className="font-mono">{overlappingCert.status}</span>).
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Koordinat Latitude *</label>
@@ -156,7 +209,7 @@ export default function SubmitProposalPage({ currentAccount, onSubmitProposal, s
               </div>
             </div>
 
-            <div className="mt-3 flex items-center gap-2.5 bg-gray-50 px-3 py-2.5 rounded border border-gray-300">
+            <div className="flex items-center gap-2.5 bg-gray-50 px-3 py-2.5 rounded border border-gray-300">
               <input
                 id="kkprlCheck"
                 type="checkbox"
@@ -191,7 +244,7 @@ export default function SubmitProposalPage({ currentAccount, onSubmitProposal, s
           <div className="pt-2 flex justify-end">
             <button
               type="submit"
-              disabled={submitting || isHashing}
+              disabled={submitting || isHashing || Boolean(overlappingCert)}
               className="bg-[#0B1F3A] hover:bg-[#15345E] disabled:opacity-50 text-white font-semibold px-6 py-2 rounded text-xs uppercase tracking-wider transition"
             >
               {submitting ? 'Menunggu Konfirmasi MetaMask...' : 'Ajukan ke Ledger Konsorsium'}

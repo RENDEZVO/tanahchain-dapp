@@ -455,6 +455,7 @@ export default function App() {
             currentAccount={currentAccount}
             onSubmitProposal={handleSubmitProposal}
             submitting={txPending}
+            certificates={certificates}
           />
         )}
         {activeTab === 'validator' && (

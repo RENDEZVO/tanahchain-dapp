@@ -1,6 +1,7 @@
 import React from 'react';
 import { OBSERVERS } from '../data/institutions';
 import { getExplorerTxUrl } from '../web3/walletService';
+import InteractiveLandMap from '../components/InteractiveLandMap';
 
 export default function DashboardAuditPage({ certificates, eventLogs }) {
   const stats = {
@@ -14,7 +15,7 @@ export default function DashboardAuditPage({ certificates, eventLogs }) {
 
   return (
     <div className="space-y-5">
-      {/* Rekapitulasi Statistik dalam Satu Panel Terpadu */}
+      {/* Rekapitulasi Statistik */}
       <div className="bg-white border border-gray-300 rounded overflow-hidden">
         <div className="bg-gray-50 px-4 py-2.5 border-b border-gray-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[#0B1F3A]">
@@ -44,6 +45,14 @@ export default function DashboardAuditPage({ certificates, eventLogs }) {
           </div>
         </div>
       </div>
+
+      {/* Peta Satelit Real-Time Bidang Tanah */}
+      <InteractiveLandMap
+        certificates={certificates}
+        eventLogs={eventLogs}
+        selectable={false}
+        height="360px"
+      />
 
       {/* Tabel Jejak Audit Permanen */}
       <div className="bg-white border border-gray-300 rounded overflow-hidden">
