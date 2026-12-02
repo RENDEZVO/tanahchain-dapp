@@ -1,7 +1,7 @@
 // AUTO-GENERATED oleh scripts/deploy.js — jangan ubah ABI secara manual
+export const CONTRACT_ADDRESS = "0x511bAF08Aa15Bc3a4129eF5DEdce23549D0d94CE";
 export const NETWORK_NAME = "sepolia";
 export const CHAIN_ID = 11155111;
-export const CONTRACT_ADDRESS = "0x511bAF08Aa15Bc3a4129eF5DEdce23549D0d94CE";
 
 export const ROLE_ADDRESSES = {
   admin: "0xB2654410aC74130f2ed6696CB33d745EBB21b98d",
