@@ -15,7 +15,7 @@
 
 | Komponen | Keterangan |
 | :--- | :--- |
-| **Live Web App** | `https://tanahchain-dapp-homd.vercel.app/` |
+| **Live Web App** | `https://tanahchain-dapp.vercel.app/` |
 | **Smart Contract (`LandRegistry`)** | `0x511bAF08Aa15Bc3a4129eF5DEdce23549D0d94CE` |
 | **Network** | Ethereum Sepolia Testnet (`Chain ID: 11155111`) |
 | **Block Explorer** | [Lihat Kontrak di Sepolia Etherscan](https://sepolia.etherscan.io/address/0x511bAF08Aa15Bc3a4129eF5DEdce23549D0d94CE) |
